@@ -131,8 +131,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.action === "DOWNLOAD_PDF") {
     const { url, filename } = msg;
+
+    if (!isValidDownloadUrl(url)) {
+    sendResponse({ ok: false, error: "Invalid or unsupported download URL." });
+    return false;
+  }
+
     chrome.downloads.download(
-      { url, filename: filename || "document", saveAs: false, conflictAction: "uniquify" },
+      {
+      url,
+      filename: typeof filename === "string" ? filename : "document",
+      saveAs: false,
+      conflictAction: "uniquify"
+    },
       downloadId => {
         const error = chrome.runtime.lastError;
         sendResponse(error
