@@ -104,7 +104,22 @@ chrome.webRequest.onHeadersReceived.addListener(
 chrome.tabs.onRemoved.addListener(tabId => {
   void chrome.storage.session.remove(STORAGE_PREFIX + tabId);
 });
+function isValidDownloadUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
 
+  try {
+    const parsed = new URL(value);
+
+    return (
+      ["http:", "https:"].includes(parsed.protocol) &&
+      Boolean(parsed.hostname) &&
+      !parsed.username &&
+      !parsed.password
+    );
+  } catch {
+    return false;
+  }
+}
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.action === "GET_CAPTURED_PDFS") {
     const tabId = Number(msg.tabId);
