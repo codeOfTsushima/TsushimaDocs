@@ -142,7 +142,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const safe = (doc.label || "document")
         .replace(/[\\/:*?"<>|]/g, "_")
         .slice(0, 100);
-      const filename = /\\.[a-z0-9]{2,5}$/i.test(safe)
+      const filename = /\.[a-z0-9]{2,5}$/i.test(safe)
         ? safe
         : safe + (doc.fileType === "ppt" ? ".pptx" : ".pdf");
 
