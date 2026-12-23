@@ -165,23 +165,46 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     let failed = 0;
 
     docs.forEach(doc => {
-      const safe = (doc.label || "document")
-        .replace(/[\\/:*?"<>|]/g, "_")
-        .slice(0, 100);
-      const filename = /\.[a-z0-9]{2,5}$/i.test(safe)
-        ? safe
-        : safe + (doc.fileType === "ppt" ? ".pptx" : ".pdf");
+    if (!doc || !isValidDownloadUrl(doc.url)) {
+      failed++;
+      completed++;
+
+      if (completed === docs.length) {
+        sendResponse({ ok: false, count: completed - failed, failed });
+      }
+      return;
+    }
+
+    const label = typeof doc.label === "string" ? doc.label : "document";
+
+    const safe = label
+      .replace(/[\\/:*?"<>|]/g, "_")
+      .slice(0, 100);
+
+    const filename = /\.[a-z0-9]{2,5}$/i.test(safe)
+      ? safe
+      : safe + (doc.fileType === "ppt" ? ".pptx" : ".pdf");
 
       chrome.downloads.download(
-        { url: doc.url, filename, saveAs: false, conflictAction: "uniquify" },
+       {
+        url: doc.url,
+        filename,
+        saveAs: false,
+        conflictAction: "uniquify"
+      },
         () => {
           if (chrome.runtime.lastError) failed++;
           completed++;
-          if (completed === docs.length) {
-            sendResponse({ ok: failed === 0, count: completed - failed, failed });
-          }
+         if (completed === docs.length) {
+          sendResponse({
+            ok: failed === 0,
+            count: completed - failed,
+            failed
+          });
         }
-      );
-    });
-    return true;
+      }
+    );
+  });
+
+  return true;
   }});
