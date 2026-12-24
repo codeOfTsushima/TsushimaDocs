@@ -3,6 +3,8 @@
   if (window.__uniPdfDownloaderInjected) return;
   window.__uniPdfDownloaderInjected = true;
 
+  const found = new Map();
+  const seenResources = new Set();
   
   const attributes = [
   "data-src", "data-href", "data-url", "data-file",
@@ -137,13 +139,17 @@ function scan() {
 
   document.querySelectorAll(selector).forEach(processElement);
 
-  // Resource Timing
-  try {
-    performance.getEntriesByType("resource").forEach(entry => {
-      const type = getFileType(entry.name);
-      if (type) add(entry.name, null, "network", type);
-    });
-  } catch {}
+  // Resource Timing — process each resource URL only once.
+try {
+  performance.getEntriesByType("resource").forEach(entry => {
+    if (seenResources.has(entry.name)) return;
+
+    seenResources.add(entry.name);
+
+    const type = getFileType(entry.name);
+    if (type) add(entry.name, null, "network", type);
+  });
+} catch {}
 
   // PDF.js
   try {
@@ -159,13 +165,27 @@ function scan() {
 }
 
   // Re-scan when a portal inserts document links asynchronously.
-  // Process only newly added or modified elements.
+// Process only newly added or modified elements.
+function processNode(node) {
+  if (node.nodeType !== 1) return;
+
+  processElement(node);
+
+  const selector = [
+    "a[href]",
+    "embed[src]",
+    "object[data]",
+    "iframe[src]",
+    ...attributes.map(attribute => `[${attribute}]`)
+  ].join(",");
+
+  node.querySelectorAll(selector).forEach(processElement);
+}
+
 let observerTimer;
 const pendingNodes = new Set();
 
 const observer = new MutationObserver(mutations => {
-  clearTimeout(observerTimer);
-
   mutations.forEach(mutation => {
     if (mutation.type === "attributes") {
       pendingNodes.add(mutation.target);
@@ -180,14 +200,10 @@ const observer = new MutationObserver(mutations => {
     }
   });
 
+  clearTimeout(observerTimer);
+
   observerTimer = setTimeout(() => {
-    pendingNodes.forEach(node => {
-      processElement(node);
-
-      node.querySelectorAll("a[href], embed[src], object[data], iframe[src]")
-        .forEach(processElement);
-    });
-
+    pendingNodes.forEach(processNode);
     pendingNodes.clear();
   }, 150);
 });
@@ -197,7 +213,9 @@ observer.observe(document.documentElement, {
   subtree: true,
   attributes: true,
   attributeFilter: [
-    "href", "src", "data",
+    "href",
+    "src",
+    "data",
     ...attributes
   ]
 });
