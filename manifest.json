@@ -18,7 +18,9 @@
     "downloads",
     "storage",
     "tabs",
-    "webRequest"
+    "webRequest",
+    "webNavigation"
+
   ],
 
   "host_permissions": [
