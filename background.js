@@ -2,6 +2,7 @@
 // Captured URLs are stored in storage.session so they survive service-worker suspension.
 
 const STORAGE_PREFIX = "capturedDocs:";
+const MAX_DOCS_PER_TAB = 300;
 const writeQueues = new Map();
 const PDF_PATTERN = /\.pdf(?:[?#]|$)/i;
 const PPT_PATTERN = /\.(?:pptx?|ppsx?|potx?|odp)(?:[?#]|$)/i;
@@ -59,11 +60,17 @@ async function storeDoc(tabId, url, fileType, label) {
     } else {
       docs.push(doc);
     }
-    await chrome.storage.session.set({ [key]: docs });
+    await chrome.storage.session.set({
+  [key]: docs.slice(-MAX_DOCS_PER_TAB)
+});
   }).catch(error => console.warn("Could not store captured document:", error));
 
   writeQueues.set(tabId, next);
-  await next;
+await next;
+
+if (writeQueues.get(tabId) === next) {
+  writeQueues.delete(tabId);
+}
 }
 
 chrome.webRequest.onCompleted.addListener(
@@ -103,6 +110,42 @@ chrome.webRequest.onHeadersReceived.addListener(
 
 chrome.tabs.onRemoved.addListener(tabId => {
   void chrome.storage.session.remove(STORAGE_PREFIX + tabId);
+});
+// Handle navigation and clear documents from the previous page.
+async function handleTabNavigation(tabId) {
+  if (!Number.isInteger(tabId) || tabId < 0) return;
+
+  await chrome.storage.session.remove(STORAGE_PREFIX + tabId);
+
+  chrome.tabs.sendMessage(
+    tabId,
+    { action: "PAGE_NAVIGATED" },
+    () => {
+      // Ignore errors when the content script is not available.
+      void chrome.runtime.lastError;
+    }
+  );
+}
+
+// Detect normal page navigation.
+chrome.webNavigation.onCommitted.addListener(details => {
+  if (details.frameId !== 0) return;
+
+  void handleTabNavigation(details.tabId);
+});
+
+// Detect SPA navigation through History API.
+chrome.webNavigation.onHistoryStateUpdated.addListener(details => {
+  if (details.frameId !== 0) return;
+
+  void handleTabNavigation(details.tabId);
+});
+
+// Detect hash-based navigation.
+chrome.webNavigation.onReferenceFragmentUpdated.addListener(details => {
+  if (details.frameId !== 0) return;
+
+  void handleTabNavigation(details.tabId);
 });
 function isValidDownloadUrl(value) {
   if (typeof value !== "string" || !value.trim()) return false;
