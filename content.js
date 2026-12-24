@@ -5,17 +5,17 @@
 
   const found = new Map();
   const seenResources = new Set();
+  let currentPage = location.href;
   
   const attributes = [
   "data-src", "data-href", "data-url", "data-file",
   "data-pdf", "data-pdf-url", "data-document",
   "data-download", "data-presentation"
 ];
-  const base = document.baseURI || location.href;
 
   function normalize(value) {
     try {
-      const url = new URL(value, base);
+      const url = new URL(value, document.baseURI || location.href);
       if (!["http:", "https:", "blob:"].includes(url.protocol)) return null;
       return url.href;
     } catch {
@@ -127,8 +127,46 @@ function processElement(element) {
     }
   }
 }
+// Clear previously detected documents when the page URL changes.
+function handleNavigation() {
+  if (location.href === currentPage) return false;
+
+  currentPage = location.href;
+
+  found.clear();
+  seenResources.clear();
+
+  return true;
+}
+// Detect History API navigation.
+function monitorHistoryNavigation(method) {
+  const original = history[method];
+
+  history[method] = function (...args) {
+    const result = original.apply(this, args);
+
+    if (handleNavigation()) {
+      scan();
+    }
+
+    return result;
+  };
+}
+
+monitorHistoryNavigation("pushState");
+monitorHistoryNavigation("replaceState");
+
+// Detect browser back/forward and hash navigation.
+window.addEventListener("popstate", () => {
+  if (handleNavigation()) scan();
+});
+
+window.addEventListener("hashchange", () => {
+  if (handleNavigation()) scan();
+});
 
 function scan() {
+  handleNavigation();
   const selector = [
     "a[href]",
     "embed[src]",
