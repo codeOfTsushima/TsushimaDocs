@@ -3,7 +3,12 @@
   if (window.__uniPdfDownloaderInjected) return;
   window.__uniPdfDownloaderInjected = true;
 
-  const found = new Map();
+  
+  const attributes = [
+  "data-src", "data-href", "data-url", "data-file",
+  "data-pdf", "data-pdf-url", "data-document",
+  "data-download", "data-presentation"
+];
   const base = document.baseURI || location.href;
 
   function normalize(value) {
@@ -62,84 +67,140 @@
     }
   }
 
-  function scan() {
-    // Links, including download links whose visible text is not a filename.
-    document.querySelectorAll("a[href]").forEach(element => {
-      const href = element.getAttribute("href");
-      const type = getFileType(href);
-      if (type) add(href, labelFrom(element), "link", type);
-    });
 
-    // Embedded documents.
-    document.querySelectorAll("embed[src], object[data], iframe[src]").forEach(element => {
-      const value = element.getAttribute("src") || element.getAttribute("data");
-      const mime = (element.getAttribute("type") || "").toLowerCase();
-      const type = mime.includes("pdf") ? "pdf"
-        : (mime.includes("presentation") || mime.includes("powerpoint")) ? "ppt"
-        : getFileType(value);
+function processElement(element) {
+  // Links
+  if (element.matches("a[href]")) {
+    const href = element.getAttribute("href");
+    const type = getFileType(href);
 
-      if (type) add(value, labelFrom(element), element.tagName.toLowerCase(), type);
-
-      // Common third-party viewer URL parameters.
-      const viewerUrl = normalize(value);
-      if (viewerUrl) {
-        try {
-          const parsed = new URL(viewerUrl);
-          const inner = parsed.searchParams.get("url") ||
-            parsed.searchParams.get("src") ||
-            parsed.searchParams.get("file");
-          const innerType = getFileType(inner);
-          if (innerType) add(inner, "Document in viewer", "viewer", innerType);
-        } catch {}
-      }
-    });
-
-    // Resource Timing catches URLs requested after the initial page load.
-    try {
-      performance.getEntriesByType("resource").forEach(entry => {
-        const type = getFileType(entry.name);
-        if (type) add(entry.name, null, "network", type);
-      });
-    } catch {}
-
-    // PDF.js exposes the source URL on many PDF.js-based viewers.
-    try {
-      const app = window.PDFViewerApplication;
-      const pdfUrl = app?.url || app?.pdfDocument?.url;
-      if (pdfUrl && pdfUrl !== "about:blank") {
-        add(pdfUrl, document.title || "PDF document", "pdfjs", "pdf");
-      }
-    } catch {}
-
-    // Common data attributes used by university portals.
-    const attributes = [
-      "data-src", "data-href", "data-url", "data-file",
-      "data-pdf", "data-pdf-url", "data-document",
-      "data-download", "data-presentation"
-    ];
-    document.querySelectorAll("*").forEach(element => {
-      for (const attribute of attributes) {
-        const value = element.getAttribute(attribute);
-        const type = getFileType(value);
-        if (type) add(value, labelFrom(element), "data-attribute", type);
-      }
-    });
-
-    return [...found.values()];
+    if (type) add(href, labelFrom(element), "link", type);
   }
 
+  // Embedded documents
+  if (element.matches("embed[src], object[data], iframe[src]")) {
+    const value =
+      element.getAttribute("src") ||
+      element.getAttribute("data");
+
+    const mime = (element.getAttribute("type") || "").toLowerCase();
+
+    const type = mime.includes("pdf")
+      ? "pdf"
+      : (mime.includes("presentation") || mime.includes("powerpoint"))
+        ? "ppt"
+        : getFileType(value);
+
+    if (type) {
+      add(value, labelFrom(element), element.tagName.toLowerCase(), type);
+    }
+
+    // Viewer URLs
+    const viewerUrl = normalize(value);
+
+    if (viewerUrl) {
+      try {
+        const parsed = new URL(viewerUrl);
+        const inner =
+          parsed.searchParams.get("url") ||
+          parsed.searchParams.get("src") ||
+          parsed.searchParams.get("file");
+
+        const innerType = getFileType(inner);
+
+        if (innerType) {
+          add(inner, "Document in viewer", "viewer", innerType);
+        }
+      } catch {}
+    }
+  }
+
+  // University-specific data attributes
+  for (const attribute of attributes) {
+    const value = element.getAttribute(attribute);
+    const type = getFileType(value);
+
+    if (type) {
+      add(value, labelFrom(element), "data-attribute", type);
+    }
+  }
+}
+
+function scan() {
+  const selector = [
+    "a[href]",
+    "embed[src]",
+    "object[data]",
+    "iframe[src]",
+    ...attributes.map(attribute => `[${attribute}]`)
+  ].join(",");
+
+  document.querySelectorAll(selector).forEach(processElement);
+
+  // Resource Timing
+  try {
+    performance.getEntriesByType("resource").forEach(entry => {
+      const type = getFileType(entry.name);
+      if (type) add(entry.name, null, "network", type);
+    });
+  } catch {}
+
+  // PDF.js
+  try {
+    const app = window.PDFViewerApplication;
+    const pdfUrl = app?.url || app?.pdfDocument?.url;
+
+    if (pdfUrl && pdfUrl !== "about:blank") {
+      add(pdfUrl, document.title || "PDF document", "pdfjs", "pdf");
+    }
+  } catch {}
+
+  return [...found.values()];
+}
+
   // Re-scan when a portal inserts document links asynchronously.
-  let observerTimer;
-  const observer = new MutationObserver(() => {
-    clearTimeout(observerTimer);
-    observerTimer = setTimeout(scan, 250);
+  // Process only newly added or modified elements.
+let observerTimer;
+const pendingNodes = new Set();
+
+const observer = new MutationObserver(mutations => {
+  clearTimeout(observerTimer);
+
+  mutations.forEach(mutation => {
+    if (mutation.type === "attributes") {
+      pendingNodes.add(mutation.target);
+    }
+
+    if (mutation.type === "childList") {
+      mutation.addedNodes.forEach(node => {
+        if (node.nodeType === 1) {
+          pendingNodes.add(node);
+        }
+      });
+    }
   });
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["href", "src", "data-src", "data-url", "data-file"]
-  });
+
+  observerTimer = setTimeout(() => {
+    pendingNodes.forEach(node => {
+      processElement(node);
+
+      node.querySelectorAll("a[href], embed[src], object[data], iframe[src]")
+        .forEach(processElement);
+    });
+
+    pendingNodes.clear();
+  }, 150);
+});
+
+observer.observe(document.documentElement, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: [
+    "href", "src", "data",
+    ...attributes
+  ]
+});
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.action === "SCAN_PDFS") {
