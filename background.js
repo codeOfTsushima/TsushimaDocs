@@ -218,6 +218,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.action === "DOWNLOAD_ALL") {
     const docs = Array.isArray(msg.pdfs) ? msg.pdfs : [];
+    if (docs.length > MAX_DOCS_PER_TAB) {
+  sendResponse({
+    ok: false,
+    error: `Maximum ${MAX_DOCS_PER_TAB} documents allowed per batch.`
+  });
+  return false;
+}
     if (!docs.length) {
       sendResponse({ ok: true, count: 0, failed: 0 });
       return false;
