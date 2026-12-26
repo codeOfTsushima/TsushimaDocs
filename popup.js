@@ -133,10 +133,11 @@ function downloadSingle(doc, button) {
   button.disabled = true;
 
   chrome.runtime.sendMessage({
-    action: "DOWNLOAD_PDF",
-    url: doc.url,
-    filename: filenameFromUrl(doc.url, doc.label, doc.fileType)
-  }, response => {
+  action: "DOWNLOAD_PDF",
+  url: doc.url,
+  filename: filenameFromUrl(doc.url, doc.label, doc.fileType),
+  fileType: doc.fileType
+}, response => {
     const error = chrome.runtime.lastError;
     if (!error && response?.ok) {
       button.textContent = "✓";
