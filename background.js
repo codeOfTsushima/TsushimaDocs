@@ -9,8 +9,19 @@ const PPT_PATTERN = /\.(?:pptx?|ppsx?|potx?|odp)(?:[?#]|$)/i;
 
 function getFileType(url) {
   if (!url) return null;
-  if (PDF_PATTERN.test(url) || /(?:filetype|type|format)=pdf/i.test(url)) return "pdf";
-  if (PPT_PATTERN.test(url) || /(?:filetype|type|format)=pptx?/i.test(url)) return "ppt";
+
+  if (
+    PDF_PATTERN.test(url) ||
+    /(?:filetype|type|format)=pdf/i.test(url) ||
+    /[?&](?:file|url|src|path)=[^&]*\.pdf/i.test(url)
+  ) return "pdf";
+
+  if (
+    PPT_PATTERN.test(url) ||
+    /(?:filetype|type|format)=pptx?/i.test(url) ||
+    /[?&](?:file|url|src|path)=[^&]*\.(?:pptx?|ppsx?|potx?|odp)/i.test(url)
+  ) return "ppt";
+
   return null;
 }
 
