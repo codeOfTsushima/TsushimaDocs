@@ -109,7 +109,8 @@ chrome.webRequest.onHeadersReceived.addListener(
 );
 
 chrome.tabs.onRemoved.addListener(tabId => {
-  void chrome.storage.session.remove(STORAGE_PREFIX + tabId);
+  chrome.storage.session.remove(STORAGE_PREFIX + tabId);
+  writeQueues.delete(tabId);
 });
 // Handle navigation and clear documents from the previous page.
 async function handleTabNavigation(tabId) {
