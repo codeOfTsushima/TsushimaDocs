@@ -164,7 +164,17 @@ function isValidDownloadUrl(value) {
     return false;
   }
 }
+function isTrustedExtensionMessage(sender) {
+  return sender.id === chrome.runtime.id;
+}
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (!isTrustedExtensionMessage(sender)) {
+    sendResponse({
+      success: false,
+      error: "Unauthorized message sender"
+    });
+    return false;
+  }
   if (msg.action === "GET_CAPTURED_PDFS") {
     const tabId = Number(msg.tabId);
     chrome.storage.session.get(STORAGE_PREFIX + tabId)
