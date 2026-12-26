@@ -177,11 +177,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.action === "GET_CAPTURED_PDFS") {
     const tabId = Number(msg.tabId);
+    if (!Number.isInteger(tabId) || tabId < 0) {
+  sendResponse({
+    pdfs: [],
+    error: "Invalid tab ID."
+  });
+  return false;
+}
     chrome.storage.session.get(STORAGE_PREFIX + tabId)
       .then(result => sendResponse({ pdfs: result[STORAGE_PREFIX + tabId] || [] }))
       .catch(error => sendResponse({ pdfs: [], error: error.message }));
     return true;
   }
+  
 
   if (msg.action === "DOWNLOAD_PDF") {
     const { url, filename } = msg;
