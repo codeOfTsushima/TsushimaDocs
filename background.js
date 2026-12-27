@@ -203,12 +203,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   
 
   if (msg.action === "DOWNLOAD_PDF") {
-    const { url, filename } = msg;
-
+    const { url, filename, fileType: requestedType } = msg;
     if (!isValidDownloadUrl(url)) {
     sendResponse({ ok: false, error: "Invalid or unsupported download URL." });
     return false;
   }
+  const fileType =
+  getFileType(url) ||
+  (["pdf", "ppt"].includes(requestedType) ? requestedType : null);
+
+if (!fileType) {
+  sendResponse({
+    ok: false,
+    error: "Unsupported document type."
+  });
+  return false;
+}
 
     chrome.downloads.download(
       {
@@ -231,10 +241,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const docs = Array.isArray(msg.pdfs) ? msg.pdfs : [];
     if (docs.length > MAX_DOCS_PER_TAB) {
   sendResponse({
-    ok: false,
-    error: `Maximum ${MAX_DOCS_PER_TAB} documents allowed per batch.`
-  });
-  return false;
+  ok: false,
+  error: "Unsupported action."
+});
+
+return false;
 }
     if (!docs.length) {
       sendResponse({ ok: true, count: 0, failed: 0 });
