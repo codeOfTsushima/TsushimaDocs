@@ -245,15 +245,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     let failed = 0;
 
     docs.forEach(doc => {
-    if (!doc || !isValidDownloadUrl(doc.url)) {
-      failed++;
-      completed++;
+    const fileType = doc && (
+  getFileType(doc.url) ||
+  (["pdf", "ppt"].includes(doc.fileType) ? doc.fileType : null)
+);
 
-      if (completed === docs.length) {
-        sendResponse({ ok: false, count: completed - failed, failed });
-      }
-      return;
-    }
+if (!doc || !isValidDownloadUrl(doc.url) || !fileType) {
+  failed++;
+  completed++;
+
+  if (completed === docs.length) {
+    sendResponse({ ok: false, count: completed - failed, failed });
+  }
+  return;
+}
 
     const label = typeof doc.label === "string" ? doc.label : "document";
 
@@ -261,9 +266,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .replace(/[\\/:*?"<>|]/g, "_")
       .slice(0, 100);
 
-    const filename = /\.[a-z0-9]{2,5}$/i.test(safe)
-      ? safe
-      : safe + (doc.fileType === "ppt" ? ".pptx" : ".pdf");
+    const filename = safe.replace(/\.(pdf|pptx?)$/i, "") +
+  (fileType === "ppt" ? ".pptx" : ".pdf");
 
       chrome.downloads.download(
        {
