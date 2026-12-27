@@ -259,8 +259,15 @@ observer.observe(document.documentElement, {
 });
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message.action === "SCAN_PDFS") {
-      sendResponse({ pdfs: scan() });
-    }
-  });
+  if (message.action === "PAGE_NAVIGATED") {
+    handleNavigation();
+    sendResponse({ ok: true });
+    return;
+  }
+
+  if (message.action === "SCAN_PDFS") {
+    sendResponse({ pdfs: scan() });
+    return;
+  }
+});
 })();
