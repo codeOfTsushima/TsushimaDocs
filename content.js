@@ -138,6 +138,7 @@ function handleNavigation() {
 
   return true;
 }
+
 // Detect History API navigation.
 function monitorHistoryNavigation(method) {
   const original = history[method];
