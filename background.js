@@ -39,7 +39,20 @@ function getTypeFromMime(mime) {
 function safeDecode(value) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
+function safeDownloadName(value, fileType) {
+  const extension = fileType === "ppt" ? ".pptx" : ".pdf";
 
+  let name = typeof value === "string" ? value : "document";
+
+  name = name
+    .replace(/[\\/:*?"<>|\u0000-\u001F]/g, "_")
+    .replace(/\.(pdf|pptx?|ppsx?|potx?|odp)$/i, "")
+    .trim()
+    .replace(/[. ]+$/g, "")
+    .slice(0, 100);
+
+  return (name || "document") + extension;
+}
 function labelFromUrl(url) {
   try {
     const name = new URL(url).pathname.split("/").pop();
@@ -50,20 +63,32 @@ function labelFromUrl(url) {
 }
 
 async function storeDoc(tabId, url, fileType, label) {
-  if (!Number.isInteger(tabId) || tabId < 0 || !url) return;
+  if (!Number.isInteger(tabId) || tabId < 0) return;
+  if (typeof url !== "string" || !isValidDownloadUrl(url)) return;
+
+  const resolvedType =
+    ["pdf", "ppt"].includes(fileType)
+      ? fileType
+      : getFileType(url);
+
+  if (!resolvedType) return;
 
   const key = STORAGE_PREFIX + tabId;
   const previous = writeQueues.get(tabId) || Promise.resolve();
+
   const next = previous.then(async () => {
     const stored = await chrome.storage.session.get(key);
-    const docs = Array.isArray(stored[key]) ? stored[key] : [];
+    const docs = Array.isArray(stored[key])
+      ? stored[key].filter(doc => doc && typeof doc.url === "string")
+      : [];
+
     const existing = docs.findIndex(doc => doc.url === url);
 
     const doc = {
       url,
       label: label || labelFromUrl(url),
       source: "network",
-      fileType: fileType || getFileType(url) || "pdf"
+      fileType: resolvedType
     };
 
     if (existing >= 0) {
@@ -71,17 +96,20 @@ async function storeDoc(tabId, url, fileType, label) {
     } else {
       docs.push(doc);
     }
+
     await chrome.storage.session.set({
-  [key]: docs.slice(-MAX_DOCS_PER_TAB)
-});
-  }).catch(error => console.warn("Could not store captured document:", error));
+      [key]: docs.slice(-MAX_DOCS_PER_TAB)
+    });
+  }).catch(error => {
+    console.warn("Could not store captured document:", error);
+  });
 
   writeQueues.set(tabId, next);
-await next;
+  await next;
 
-if (writeQueues.get(tabId) === next) {
-  writeQueues.delete(tabId);
-}
+  if (writeQueues.get(tabId) === next) {
+    writeQueues.delete(tabId);
+  }
 }
 
 chrome.webRequest.onCompleted.addListener(
@@ -97,8 +125,15 @@ chrome.webRequest.onHeadersReceived.addListener(
   details => {
     if (!details.url || details.tabId < 0) return;
     const headers = details.responseHeaders || [];
-    const contentType = headers.find(h => h.name.toLowerCase() === "content-type");
-    const disposition = headers.find(h => h.name.toLowerCase() === "content-disposition");
+    const contentType = headers.find(
+  h => typeof h?.name === "string" &&
+       h.name.toLowerCase() === "content-type"
+);
+
+const disposition = headers.find(
+  h => typeof h?.name === "string" &&
+       h.name.toLowerCase() === "content-disposition"
+);
 
     let type = getTypeFromMime(contentType && contentType.value);
     let filename = null;
@@ -223,8 +258,7 @@ if (!fileType) {
     chrome.downloads.download(
       {
       url,
-      filename: typeof filename === "string" ? filename : "document",
-      saveAs: false,
+      filename: safeDownloadName(filename, fileType),      saveAs: false,
       conflictAction: "uniquify"
     },
       downloadId => {
@@ -272,12 +306,7 @@ if (!doc || !isValidDownloadUrl(doc.url) || !fileType) {
 
     const label = typeof doc.label === "string" ? doc.label : "document";
 
-    const safe = label
-      .replace(/[\\/:*?"<>|]/g, "_")
-      .slice(0, 100);
-
-    const filename = safe.replace(/\.(pdf|pptx?)$/i, "") +
-  (fileType === "ppt" ? ".pptx" : ".pdf");
+    const filename = safeDownloadName(label, fileType);
 
       chrome.downloads.download(
        {
