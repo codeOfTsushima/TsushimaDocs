@@ -14,14 +14,18 @@
 ];
 
   function normalize(value) {
-    try {
-      const url = new URL(value, document.baseURI || location.href);
-      if (!["http:", "https:", "blob:"].includes(url.protocol)) return null;
-      return url.href;
-    } catch {
+  try {
+    const url = new URL(value, document.baseURI || location.href);
+
+    if (!["http:", "https:"].includes(url.protocol)) {
       return null;
     }
+
+    return url.href;
+  } catch {
+    return null;
   }
+}
 
   function getFileType(value) {
     if (!value) return null;
