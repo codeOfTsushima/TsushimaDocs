@@ -1,5 +1,6 @@
 
 let allDocs = [];
+let selectedDocs = new Set();
 const $ = id => document.getElementById(id);
 
 const els = {
@@ -13,6 +14,7 @@ const els = {
   footer: $("footer"),
   footerInfo: $("footerInfo"),
   btnDownloadAll: $("btnDownloadAll"),
+  btnDownloadSelected: $("btnDownloadSelected"),
   btnRescan: $("btnRescan"),
   btnSelectAll: $("btnSelectAll")
 };
@@ -40,6 +42,13 @@ const SOURCE_MAP = {
 function sourceInfo(source) {
   return SOURCE_MAP[source] || [source || "Page", "src-link"];
 }
+function updateSelectedButton() {
+  const count = selectedDocs.size;
+
+  els.btnDownloadSelected.disabled = count === 0;
+  els.btnDownloadSelected.textContent =
+    count > 0 ? `Download Selected (${count})` : "Download Selected";
+}
 
 const TYPE_CONFIG = {
   pdf: { label: "PDF", iconBg: "linear-gradient(135deg, #f87171, #ef4444)" },
@@ -48,20 +57,28 @@ const TYPE_CONFIG = {
 
 function filenameFromUrl(url, label, fileType) {
   let candidate = "";
+
   try {
     const parsed = new URL(url);
-    candidate = decodeURIComponent(parsed.pathname.split("/").pop() || "");
+    candidate = decodeURIComponent(
+      parsed.pathname.split("/").pop() || ""
+    );
   } catch {}
 
   if (!candidate || !/\.(pdf|pptx?|ppsx?|potx?|odp)$/i.test(candidate)) {
-    candidate = label || (fileType === "ppt" ? "presentation.pptx" : "document.pdf");
+    candidate = label || (
+      fileType === "ppt" ? "presentation" : "document"
+    );
   }
 
-  candidate = candidate.replace(/[\\/:*?"<>|]/g, "_").slice(0, 120);
-  if (!/\.[a-z0-9]{2,5}$/i.test(candidate)) {
-    candidate += fileType === "ppt" ? ".pptx" : ".pdf";
-  }
-  return candidate;
+  candidate = candidate
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .replace(/\.(pdf|pptx?|ppsx?|potx?|odp)$/i, "")
+    .slice(0, 120);
+
+  const extension = fileType === "ppt" ? ".pptx" : ".pdf";
+
+  return candidate + extension;
 }
 
 function escapeHtml(value) {
@@ -110,16 +127,53 @@ function renderList(docs) {
     const typeConfig = TYPE_CONFIG[doc.fileType] || TYPE_CONFIG.pdf;
 
     item.innerHTML = `
-      <div class="pdf-icon" style="background:${typeConfig.iconBg};color:#fff">${typeConfig.label}</div>
-      <div class="pdf-info">
-        <div class="pdf-name" title="${escapeHtml(doc.label)}">${escapeHtml(doc.label)}</div>
-        <div class="pdf-meta">
-          <span class="pdf-source ${sourceClass}">${escapeHtml(sourceLabel)}</span>
-          <span title="${escapeHtml(doc.url)}">${escapeHtml(filename)}</span>
-        </div>
-      </div>
-      <button class="dl-btn" type="button" title="Download" aria-label="Download ${escapeHtml(filename)}">&#11015;</button>
-    `;
+  <input
+    class="doc-select"
+    type="checkbox"
+    aria-label="Select ${escapeHtml(filename)}"
+  >
+  <div class="pdf-icon" style="background:${typeConfig.iconBg};color:#fff">
+    ${typeConfig.label}
+  </div>
+  <div class="pdf-info">
+    <div class="pdf-name" title="${escapeHtml(doc.label)}">
+      ${escapeHtml(doc.label)}
+    </div>
+    <div class="pdf-meta">
+      <span class="pdf-source ${sourceClass}">
+        ${escapeHtml(sourceLabel)}
+      </span>
+      <span title="${escapeHtml(doc.url)}">
+        ${escapeHtml(filename)}
+      </span>
+    </div>
+  </div>
+  <button class="dl-btn" type="button"
+    title="Download"
+    aria-label="Download ${escapeHtml(filename)}">
+    &#11015;
+  </button>
+`;
+const checkbox = item.querySelector(".doc-select");
+
+checkbox.addEventListener("change", () => {
+  if (checkbox.checked) selectedDocs.add(doc.url);
+  else selectedDocs.delete(doc.url);
+
+  updateSelectedButton();
+
+  const checkboxes = [
+    ...document.querySelectorAll(".doc-select")
+  ];
+
+  const allChecked =
+    checkboxes.length > 0 &&
+    checkboxes.every(item => item.checked);
+
+  els.btnSelectAll.textContent = allChecked
+    ? "Deselect all"
+    : "Select all";
+});
 
     item.querySelector(".dl-btn").addEventListener("click", event => {
       downloadSingle(doc, event.currentTarget);
@@ -173,6 +227,41 @@ function downloadAll() {
     }, 2500);
   });
 }
+function downloadSelected() {
+  const selected = allDocs.filter(doc =>
+    selectedDocs.has(doc.url)
+  );
+
+  if (!selected.length) return;
+
+  els.btnDownloadSelected.disabled = true;
+  els.btnDownloadSelected.textContent = "Downloading...";
+
+  chrome.runtime.sendMessage({
+    action: "DOWNLOAD_ALL",
+    pdfs: selected
+  }, response => {
+    const error = chrome.runtime.lastError;
+
+    if (error || !response?.ok) {
+  const failed = response?.failed || 0;
+  const completed = response?.completed || 0;
+
+  els.btnDownloadSelected.textContent =
+    failed > 0
+      ? `${completed} started, ${failed} failed`
+      : "Download failed";
+
+  els.btnDownloadSelected.title =
+    response?.error || error?.message || "Some downloads failed.";
+} else {
+  els.btnDownloadSelected.textContent =
+    `${response.completed} downloads started`;
+}
+
+    setTimeout(updateSelectedButton, 2500);
+  });
+}
 
 function sendMessageToTab(tabId, message) {
   return new Promise(resolve => {
@@ -198,6 +287,9 @@ async function scan() {
   els.badge.textContent = "Scanning...";
   els.badge.classList.remove("has-pdfs");
   allDocs = [];
+  selectedDocs.clear();
+updateSelectedButton();
+els.btnSelectAll.textContent = "Select all";
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -239,9 +331,20 @@ async function scan() {
 }
 
 els.btnDownloadAll.addEventListener("click", downloadAll);
+els.btnDownloadSelected.addEventListener("click", downloadSelected);
 els.btnRescan.addEventListener("click", scan);
 els.btnSelectAll.addEventListener("click", () => {
-  document.querySelectorAll(".dl-btn:not(.done)").forEach(button => button.click());
+  const checkboxes = document.querySelectorAll(".doc-select");
+  const allChecked = [...checkboxes].every(checkbox => checkbox.checked);
+
+  checkboxes.forEach(checkbox => {
+    checkbox.checked = !allChecked;
+    checkbox.dispatchEvent(new Event("change"));
+  });
+
+  els.btnSelectAll.textContent = allChecked
+    ? "Select all"
+    : "Deselect all";
 });
 
 scan();
