@@ -222,9 +222,10 @@ function downloadAll() {
     }
 
     setTimeout(() => {
-      els.btnDownloadAll.disabled = false;
-      els.btnDownloadAll.textContent = "Download All";
-    }, 2500);
+  els.btnDownloadAll.disabled = false;
+  els.btnDownloadAll.textContent = "Download All";
+  els.btnDownloadAll.title = "";
+}, 2500);
   });
 }
 function downloadSelected() {
@@ -245,7 +246,7 @@ function downloadSelected() {
 
     if (error || !response?.ok) {
   const failed = response?.failed || 0;
-  const completed = response?.completed || 0;
+  const completed = response?.count || 0;
 
   els.btnDownloadSelected.textContent =
     failed > 0
@@ -256,10 +257,12 @@ function downloadSelected() {
     response?.error || error?.message || "Some downloads failed.";
 } else {
   els.btnDownloadSelected.textContent =
-    `${response.completed} downloads started`;
+    `${response.count} downloads started`;
 }
-
-    setTimeout(updateSelectedButton, 2500);
+setTimeout(() => {
+  updateSelectedButton();
+  els.btnDownloadSelected.title = "";
+}, 2500);    
   });
 }
 
