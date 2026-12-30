@@ -1,115 +1,159 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TsushimaDocs</title>
+
   <style>
     :root {
-  --bg: #111315;
-  --surface: #191c1f;
-  --surface-hover: #22262a;
-  --border: #343a40;
+  --bg: #12110f;
+  --surface: #1c1916;
+  --surface-hover: #29231e;
+  --border: #49372a;
 
-  --accent: #d96b45;
-  --accent-hover: #e47b55;
-  --accent-soft: rgba(217, 107, 69, 0.12);
+  --accent: #96633f;
+  --accent-hover: #b98259;
+  --accent-soft: rgba(150, 99, 63, 0.14);
 
-  --text: #e8e9e7;
-  --muted: #a0a5a8;
-  --success: #78a98a;
+  --text: #eee7dd;
+  --muted: #a99d90;
+  --success: #91a58a;
 
-  --radius: 7px;
+  --radius: 5px;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-html {
-  width: 380px;
-  overflow-x: hidden;
-}
+    html {
+      width: 380px;
+      background: transparent;
+    }
 
-body {
-  width: 380px;
-  min-height: 100px;
-  max-height: 560px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+    body {
+      width: 380px;
+      min-height: 100px;
+      max-height: 560px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      border-radius: 12px;
+      background:#d0a078;
+      background:
+        radial-gradient(
+          ellipse at top left,
+         #d0a078,
+          transparent 80%
+        ),
+        var(--bg);
 
-  background: var(--bg);
-  color: var(--text);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+    }
 
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 13px;
-}
-   
+    /* Header */
+
     .header {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
 
-.image-container {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
+    .image-container {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
 
-.image-container img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+    .image-container img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
-.header-text {
-  min-width: 0;
-}
+    .header-text {
+      min-width: 0;
+    }
 
-.header-text h1 {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--text);
-  letter-spacing: 0.1px;
-}
+    .header-text h1 {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--text);
+      letter-spacing: 0.1px;
+    }
 
-.header-text p {
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--muted);
-}
+    .header-text p {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--muted);
+    }
 
-.badge {
-  margin-left: auto;
-  flex-shrink: 0;
-  padding: 4px 9px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
+    .badge {
+      margin-left: auto;
+      flex-shrink: 0;
+      padding: 4px 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
 
-.badge.has-pdfs {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
-}
+    .badge.has-pdfs {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
 
-  
+    /* Progress bar */
+
+    .progress-bar-wrap {
+      height: 3px;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: var(--border);
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        #238f88,
+        var(--accent),
+        #48cec1
+      );
+      transition: width 0.3s ease;
+    }
+
+    .progress-bar.active {
+      animation: progress-shimmer 1.5s ease-in-out infinite;
+    }
+
+    @keyframes progress-shimmer {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* Action buttons */
+
     .action-bar {
   display: flex;
   align-items: center;
@@ -123,14 +167,14 @@ body {
 .btn {
   flex: 1;
   min-width: 0;
-  min-height: 34px;
+  min-height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 7px 5px;
 
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 5px;
 
   font-family: inherit;
   font-size: 11px;
@@ -138,182 +182,205 @@ body {
   white-space: nowrap;
 
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-  box-shadow: 0 2px 8px rgba(217, 107, 69, 0.16);
+  background: linear-gradient(135deg, #805335, #a8754e);
+  color: #fff3e7;
+  border-color: #a8754e;
+  box-shadow: 0 2px 10px rgba(150, 99, 63, 0.16);
 }
 
-.btn-primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #96633f, #b98259);
+  border-color: #c08a60;
+  box-shadow: 0 3px 13px rgba(150, 99, 63, 0.24);
 }
 
 .btn-ghost {
-  background: var(--surface);
-  color: var(--text);
+  background: #211d19;
+  color: #d5c8b9;
+  border-color: #49372a;
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--accent);
+  background: #30271f;
+  border-color: #96633f;
+  color: #f0dfce;
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  color: #776d63;
+  background: #191613;
+  border-color: #302820;
   cursor: not-allowed;
+  box-shadow: none;
 }
+
+    /* Scanning, empty and error states */
 
     .state {
-  flex: 1;
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 28px 24px;
-  gap: 12px;
-  text-align: center;
-}
+      flex: 1;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px;
+      gap: 12px;
+      text-align: center;
+    }
 
-.state-icon {
-  font-size: 30px;
-  line-height: 1.2;
-}
+    .state-icon {
+      font-size: 30px;
+      line-height: 1.2;
+    }
 
-.state-title {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--text);
-}
+    .state-title {
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text);
+    }
 
-.state-sub {
-  max-width: 280px;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-}
+    .state-sub {
+      max-width: 280px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
 
-.spinner {
-  width: 25px;
-  height: 25px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
+    .spinner {
+      width: 25px;
+      height: 25px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-}
-    
+    /* Document list */
+
     .list-wrap {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 10px 12px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 12px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
 
-.list-wrap::-webkit-scrollbar {
-  width: 5px;
-}
+    .list-wrap::-webkit-scrollbar {
+      width: 5px;
+    }
 
-.list-wrap::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
-}
+    .list-wrap::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
 
-.pdf-item {
+    .pdf-item {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
-  padding: 10px;
+  padding: 11px;
   margin-bottom: 7px;
 
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-
-  transition: border-color 0.18s ease, background 0.18s ease;
+  border-radius: 6px;
+  animation: card-appear 0.22s ease both;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .pdf-item:hover {
   background: var(--surface-hover);
-  border-color: #555d63;
-}
+  border-color: #d0a078;
+  box-shadow: 0 3px 12px rgba(53, 185, 173, 0.10);
 
-.pdf-icon {
-  width: 32px;
-  height: 32px;
+  @keyframes card-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+  
+}
+    .pdf-icon {
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
 
   display: flex;
   align-items: center;
   justify-content: center;
 
-  background: var(--accent-soft);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
 
   font-size: 11px;
   font-weight: 700;
-  color: var(--accent);
+  color: #fff;
 }
 
-.pdf-info {
-  flex: 1;
-  min-width: 0;
-}
+    .pdf-info {
+      flex: 1;
+      min-width: 0;
+    }
 
-.pdf-name {
+    .pdf-name {
   overflow: hidden;
   color: var(--text);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
+  line-height: 1.4;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.pdf-meta {
+    .pdf-meta {
   overflow: hidden;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 11px;
+  margin-top: 5px;
+  color: #aab8c0;
+  font-size: 12px;
+  line-height: 1.4;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.pdf-source {
+    .pdf-source {
   display: inline-flex;
   align-items: center;
-  padding: 2px 5px;
+  padding: 3px 6px;
   margin-right: 5px;
 
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: var(--accent-soft);
+  border: 1px solid #d0a078;
   border-radius: 3px;
 
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--accent-hover);
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
 }
+
+    /* Individual download button */
 
     .dl-btn {
   width: 32px;
@@ -324,264 +391,282 @@ body {
   align-items: center;
   justify-content: center;
 
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  background: #171512;
+  border: 1px solid #49372a;
+  border-radius: 5px;
 
-  color: var(--text);
-  font-size: 14px;
+  color: #d0a078;
+  font-size: 15px;
   cursor: pointer;
 
-  transition: background 0.18s ease, border-color 0.18s ease,
-              color 0.18s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.dl-btn:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+.dl-btn:hover:not(:disabled) {
+  background: rgba(150, 99, 63, 0.16);
+  border-color: #b98259;
+  color: #e0b48e;
+  box-shadow: 0 0 9px rgba(150, 99, 63, 0.18);
+}
+
+.dl-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .dl-btn.done {
-  background: var(--bg);
+  background: #d0a078;
   border-color: var(--success);
   color: var(--success);
   pointer-events: none;
 }
 
-    /* ── Footer ──────────────────────────────── */
+    /* Document footer */
+
     .footer {
-  padding: 10px 14px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-  background: var(--surface);
-}
-
-.footer-info {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.footer-link {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.footer-link:hover {
-  text-decoration: underline;
-}
-
-.credit-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 12px;
-  background: var(--bg);
-  border-top: 1px solid var(--border);
-  font-size: 11px;
-  color: var(--muted);
-  flex-shrink: 0;
-}
-
-.credit-link {
-  color: var(--text);
-  text-decoration: none;
-  font-weight: 600;
-  transition: color 0.18s ease;
-}
-
-.credit-link:hover {
-  color: var(--accent);
-}
-
-    /* Progress bar */
-    .progress-bar-wrap {
-      height: 2px;
-      background: var(--border);
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       flex-shrink: 0;
-      overflow: hidden;
+      background: var(--surface);
     }
 
-    .progress-bar {
-      height: 100%;
-      background: var(--accent);
-      width: 0%;
-      transition: width 0.3s ease;
+    .footer-info {
+      font-size: 11px;
+      color: var(--muted);
     }
 
-    .progress-bar.active {
-      animation: progress-shimmer 1.2s ease-in-out infinite;
-    }
-    .popup-footer {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 5px;
-
-    padding: 12px;
-    margin-top: 12px;
-
-    border-top: 1px solid #303030;
-
-    font-size: 11px;
-    color: #888;
-}
-
-.github-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-
-    color: #e0e0e0;
-    text-decoration: none;
-    font-weight: 600;
-
-    transition: color 0.2s ease;
-}
-
-    @keyframes progress-shimmer {
-      0%   { width: 10%; }
-      50%  { width: 80%; }
-      100% { width: 10%; }
+    .footer-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
     }
 
-    /* Progress bar */
-.progress-bar-wrap {
-  height: 3px;
+    .footer-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Credits */
+
+    .credit-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .credit-link {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.18s ease;
+    }
+
+    .credit-link:hover {
+      color: var(--accent);
+    }
+
+    .doc-select {
+  appearance: none;
+  -webkit-appearance: none;
+
+  width: 17px;
+  height: 17px;
   flex-shrink: 0;
-  overflow: hidden;
-  background: var(--border);
+
+  display: grid;
+  place-content: center;
+
+  background: #111820;
+  border: 1.5px solid #d0a078;
+  border-radius: 4px;
+
+  cursor: pointer;
+
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.12s ease;
 }
 
-.progress-bar {
-  width: 0%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--accent),
-    #e6a078
-  );
-  transition: width 0.3s ease;
+/* Hover */
+.doc-select:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 7px#d0a078;
 }
 
-.progress-bar.active {
-  animation: progress-shimmer 1.5s ease-in-out infinite;
+/* Selected */
+.doc-select:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 8px #d0a078;
 }
 
-@keyframes progress-shimmer {
-  0% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.45;
-  }
+/* Checkmark */
+.doc-select::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.16s ease;
 }
-/* Keyboard accessibility */
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--accent);
+
+.doc-select:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+/* Click feedback */
+.doc-select:active {
+  transform: scale(0.92);
+}
+
+/* Keyboard focus */
+.doc-select:focus-visible {
+  outline: 2px solid var(--accent-hover);
   outline-offset: 3px;
 }
 
-/* Consistent motion */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+    /* Keyboard accessibility */
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* Reduced motion */
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
+
 <body>
 
-
+  <!-- Header -->
   <div class="header">
     <div class="image-container">
-  <img src="icons/icon48.png" alt="Brand Icon">
-</div>
+      <img src="icons/icon48.png" alt="TsushimaDocs logo">
+    </div>
 
     <div class="header-text">
       <h1>TsushimaDocs</h1>
       <p>Document Extractor</p>
     </div>
+
     <div class="badge" id="badge">Scanning</div>
   </div>
 
-
+  <!-- Progress -->
   <div class="progress-bar-wrap">
     <div class="progress-bar active" id="progressBar"></div>
   </div>
 
-
+  <!-- Actions -->
   <div class="action-bar" id="actionBar" style="display:none">
-  <button class="btn btn-primary" id="btnDownloadAll">Download All</button>
-  <button class="btn btn-ghost" id="btnDownloadSelected" disabled>
-    Download Selected
-  </button>
-  <button class="btn btn-ghost" id="btnRescan">Rescan</button>
-</div>
+    <button class="btn btn-primary" id="btnDownloadAll">
+      Download All
+    </button>
 
+    <button class="btn btn-ghost" id="btnDownloadSelected" disabled>
+      Download Selected
+    </button>
 
+    <button class="btn btn-ghost" id="btnRescan">
+      Rescan
+    </button>
+  </div>
+
+  <!-- Scanning state -->
   <div class="state" id="stateScanning">
     <div class="spinner"></div>
     <div class="state-title">Scanning page...</div>
     <div class="state-sub">Looking for PDFs and PPTs</div>
   </div>
 
+  <!-- Empty state -->
   <div class="state" id="stateEmpty" style="display:none">
     <div class="state-icon">🔍</div>
     <div class="state-title">No files found</div>
     <div class="state-sub">No documents detected on this page.</div>
   </div>
 
+  <!-- Error state -->
   <div class="state" id="stateError" style="display:none">
     <div class="state-icon">⚠️</div>
     <div class="state-title">Restricted page</div>
     <div class="state-sub">Cannot scan browser internal pages.</div>
   </div>
 
-  <!-- PDF list -->
+  <!-- Document list -->
   <div class="list-wrap" id="listWrap" style="display:none"></div>
 
-  <!-- Footer -->
+  <!-- Document footer -->
   <div class="footer" id="footer" style="display:none">
     <span class="footer-info" id="footerInfo"></span>
     <span class="footer-link" id="btnSelectAll">Select all</span>
   </div>
 
-  
+  <!-- Credits -->
   <div class="credit-bar">
-  <span>Made by <span style="color: var(--text); font-weight: 600;">Parthip M Potti</span></span>
-  <span>·</span>
-  <a
-    class="credit-link"
-    href="https://www.linkedin.com/in/parthip-m-potti-ls25012701"
-    target="_blank"
-    rel="noopener noreferrer"
-  >LinkedIn</a>
-  <span>·</span>
-  <a
-    class="credit-link"
-    href="https://github.com/codeOfTsushima"
-    target="_blank"
-    rel="noopener noreferrer"
-  >GitHub</a>
-</div>
+    <span>
+      Made by
+      <span style="color: var(--text); font-weight: 600;">
+        Parthip M Potti
+      </span>
+    </span>
+
+    <span>·</span>
+
+    <a
+      class="credit-link"
+      href="https://www.linkedin.com/in/parthip-m-potti-ls25012701"
+      target="_blank"
+      rel="noopener noreferrer"
+      id="linkedinLink"
+    >LinkedIn</a>
+
+    <span>·</span>
+
+    <a
+      class="credit-link"
+      href="https://github.com/codeOfTsushima"
+      target="_blank"
+      rel="noopener noreferrer"
+    >GitHub</a>
+  </div>
+
+  <script src="popup.js"></script>
 
 </body>
-<script src="popup.js"></script>
 </html>

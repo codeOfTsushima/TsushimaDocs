@@ -51,8 +51,14 @@ function updateSelectedButton() {
 }
 
 const TYPE_CONFIG = {
-  pdf: { label: "PDF", iconBg: "linear-gradient(135deg, #f87171, #ef4444)" },
-  ppt: { label: "PPT", iconBg: "linear-gradient(135deg, #fb923c, #d97706)" }
+  pdf: {
+    label: "PDF",
+    iconBg: "linear-gradient(135deg, #b66c5d, #945044)"
+  },
+  ppt: {
+    label: "PPT",
+    iconBg: "linear-gradient(135deg, #c18b53, #98683c)"
+  }
 };
 
 function filenameFromUrl(url, label, fileType) {
