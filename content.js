@@ -107,10 +107,10 @@ function processElement(element) {
     if (viewerUrl) {
       try {
         const parsed = new URL(viewerUrl);
-        const inner =
-          parsed.searchParams.get("url") ||
-          parsed.searchParams.get("src") ||
-          parsed.searchParams.get("file");
+        const inner = ["url", "src", "file", "path"].reduce(
+  (result, key) => result || parsed.searchParams.get(key),
+  null
+);
 
         const innerType = getFileType(inner);
 
@@ -160,6 +160,13 @@ function monitorHistoryNavigation(method) {
 
 monitorHistoryNavigation("pushState");
 monitorHistoryNavigation("replaceState");
+window.addEventListener("popstate", () => {
+  if (handleNavigation()) scan();
+});
+
+window.addEventListener("hashchange", () => {
+  if (handleNavigation()) scan();
+});
 
 // Detect browser back/forward and hash navigation.
 window.addEventListener("popstate", () => {
@@ -264,6 +271,9 @@ observer.observe(document.documentElement, {
 });
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (!message || typeof message !== "object" || Array.isArray(message)) {
+    return false;
+  }
   if (message.action === "PAGE_NAVIGATED") {
     handleNavigation();
     sendResponse({ ok: true });
