@@ -8,19 +8,23 @@ const PDF_PATTERN = /\.pdf(?:[?#]|$)/i;
 const PPT_PATTERN = /\.(?:pptx?|ppsx?|potx?|odp)(?:[?#]|$)/i;
 
 function getFileType(url) {
-  if (!url) return null;
+  if (typeof url !== "string" || !url) return null;
 
   if (
     PDF_PATTERN.test(url) ||
     /(?:filetype|type|format)=pdf/i.test(url) ||
     /[?&](?:file|url|src|path)=[^&]*\.pdf/i.test(url)
-  ) return "pdf";
+  ) {
+    return "pdf";
+  }
 
   if (
     PPT_PATTERN.test(url) ||
     /(?:filetype|type|format)=pptx?/i.test(url) ||
     /[?&](?:file|url|src|path)=[^&]*\.(?:pptx?|ppsx?|potx?|odp)/i.test(url)
-  ) return "ppt";
+  ) {
+    return "ppt";
+  }
 
   return null;
 }
@@ -155,20 +159,52 @@ const disposition = headers.find(
 );
 
 chrome.tabs.onRemoved.addListener(tabId => {
-  chrome.storage.session.remove(STORAGE_PREFIX + tabId);
-  writeQueues.delete(tabId);
+  const key = STORAGE_PREFIX + tabId;
+  const previous = writeQueues.get(tabId) || Promise.resolve();
+
+  const next = previous.then(async () => {
+    await chrome.storage.session.remove(key);
+  });
+
+  writeQueues.set(tabId, next);
+
+  void next
+    .catch(error => {
+      console.warn("Could not clean up closed tab:", error);
+    })
+    .finally(() => {
+      if (writeQueues.get(tabId) === next) {
+        writeQueues.delete(tabId);
+      }
+    });
 });
 // Handle navigation and clear documents from the previous page.
 async function handleTabNavigation(tabId) {
   if (!Number.isInteger(tabId) || tabId < 0) return;
 
-  await chrome.storage.session.remove(STORAGE_PREFIX + tabId);
+  const key = STORAGE_PREFIX + tabId;
+  const previous = writeQueues.get(tabId) || Promise.resolve();
+
+  const next = previous.then(async () => {
+    await chrome.storage.session.remove(key);
+  });
+
+  writeQueues.set(tabId, next);
+
+  try {
+    await next;
+  } catch (error) {
+    console.warn("Could not clear captured documents:", error);
+  } finally {
+    if (writeQueues.get(tabId) === next) {
+      writeQueues.delete(tabId);
+    }
+  }
 
   chrome.tabs.sendMessage(
     tabId,
     { action: "PAGE_NAVIGATED" },
     () => {
-      // Ignore errors when the content script is not available.
       void chrome.runtime.lastError;
     }
   );
@@ -214,6 +250,13 @@ function isTrustedExtensionMessage(sender) {
   return sender.id === chrome.runtime.id;
 }
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || typeof msg !== "object" || Array.isArray(msg)) {
+    sendResponse({
+      ok: false,
+      error: "Invalid message."
+    });
+    return false;
+  }
     if (!isTrustedExtensionMessage(sender)) {
     sendResponse({
       success: false,
@@ -222,16 +265,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return false;
   }
   if (msg.action === "GET_CAPTURED_PDFS") {
-    const tabId = Number(msg.tabId);
+    const tabId = msg.tabId;
+
     if (!Number.isInteger(tabId) || tabId < 0) {
-  sendResponse({
+     sendResponse({
     pdfs: [],
     error: "Invalid tab ID."
   });
   return false;
 }
     chrome.storage.session.get(STORAGE_PREFIX + tabId)
-      .then(result => sendResponse({ pdfs: result[STORAGE_PREFIX + tabId] || [] }))
+      .then(result => {
+  const docs = result[STORAGE_PREFIX + tabId];
+
+  sendResponse({
+    pdfs: Array.isArray(docs) ? docs : []
+  });
+})
       .catch(error => sendResponse({ pdfs: [], error: error.message }));
     return true;
   }
@@ -249,9 +299,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 if (!fileType) {
   sendResponse({
-    ok: false,
-    error: "Unsupported document type."
-  });
+  ok: false,
+  error: "Unauthorized message sender."
+});
   return false;
 }
 
@@ -280,6 +330,7 @@ if (!fileType) {
   });
   return false;
 }
+
     if (!docs.length) {
       sendResponse({ ok: true, count: 0, failed: 0 });
       return false;
@@ -328,6 +379,14 @@ if (!doc || !isValidDownloadUrl(doc.url) || !fileType) {
       }
     );
   });
+  
+    return true;
+  }
 
-  return true;
-  }});
+  // Handle unknown message actions
+  sendResponse({
+    ok: false,
+    error: "Unsupported action."
+  });
+  return false;
+});
